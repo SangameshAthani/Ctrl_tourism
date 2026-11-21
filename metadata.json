@@ -1,0 +1,6 @@
+{
+  "name": "Smart Local Tourism Business Portal",
+  "description": "Connect travellers with verified local homestays, heritage tour guides, cultural workshops, live landmark discovery, and AI-powered travel planning across India.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, .font-editorial {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* High Contrast Mode (applied to root <html> element via .high-contrast) */
+html.high-contrast {
+  color-scheme: light;
+}
+
+html.high-contrast body {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+html.high-contrast header {
+  background-color: #ffffff !important;
+  border-bottom: 2px solid #000000 !important;
+}
+
+html.high-contrast header a,
+html.high-contrast header button {
+  color: #000000 !important;
+}
+
+html.high-contrast header button[aria-haspopup="listbox"],
+html.high-contrast header ul[role="listbox"],
+html.high-contrast header select {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+
+html.high-contrast header ul[role="listbox"] button[aria-selected="true"] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+html.high-contrast header a[class*="bg-"],
+html.high-contrast main a[class*="bg-[#134E3A]"],
+html.high-contrast main button[class*="bg-[#134E3A]"],
+html.high-contrast main button[class*="bg-[#0F3D2E]"],
+html.high-contrast main button[class*="bg-[#1D5B79]"],
+html.high-contrast main button[class*="bg-stone-900"] {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+html.high-contrast main [class*="bg-[#FAFBF9]"],
+html.high-contrast main [class*="bg-[#F3F6F4]"],
+html.high-contrast main [class*="bg-[#F1F7F4]"],
+html.high-contrast main [class*="bg-stone-50"],
+html.high-contrast main [class*="bg-stone-100"],
+html.high-contrast main [class*="bg-white"] {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+html.high-contrast main [class*="border-stone-"],
+html.high-contrast main [class*="border-emerald-"],
+html.high-contrast main input,
+html.high-contrast main select,
+html.high-contrast main textarea {
+  border-color: #000000 !important;
+  border-width: 2px !important;
+}
+
+html.high-contrast main input,
+html.high-contrast main select,
+html.high-contrast main textarea {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+html.high-contrast main input::placeholder,
+html.high-contrast main textarea::placeholder {
+  color: #262626 !important;
+  opacity: 1 !important;
+}
+
+html.high-contrast main [class*="text-stone-400"],
+html.high-contrast main [class*="text-stone-500"],
+html.high-contrast main [class*="text-stone-600"],
+html.high-contrast main [class*="text-stone-700"],
+html.high-contrast main [class*="text-stone-800"],
+html.high-contrast main [class*="text-[#134E3A]"],
+html.high-contrast main [class*="text-[#1D5B79]"] {
+  color: #000000 !important;
+}
+
+/* Preserve readable white text inside dark hero banners or solid black buttons */
+html.high-contrast .hero-contrast-overlay,
+html.high-contrast [class*="bg-black"],
+html.high-contrast [class*="bg-stone-900"],
+html.high-contrast [class*="from-black"] * {
+  color: #ffffff !important;
+}
+
+html.high-contrast footer {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-top: 2px solid #ffffff !important;
+}
+
+html.high-contrast footer * {
+  color: #ffffff !important;
+  border-color: #ffffff !important;
+}
+
+html.high-contrast footer select,
+html.high-contrast footer button {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+}
+
+html.high-contrast footer button[aria-pressed="true"] {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+html.high-contrast footer button[aria-pressed="true"] svg,
+html.high-contrast footer button[aria-pressed="true"] span {
+  color: #000000 !important;
+}
+
+html.high-contrast *:focus-visible {
+  outline: 3px solid #f59e0b !important;
+  outline-offset: 2px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
