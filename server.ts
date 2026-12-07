@@ -27,15 +27,21 @@ import {
 import {
   searchIndiaPlaces,
   discoverRealWorldPlaces,
+  discoverNearbyTourism,
+  buildNearbyTripItinerary,
   registerSseClient,
   broadcastRealtimeEvent,
   type IndiaPlaceSuggestion,
+  type PortalDestinationLite,
+  type PortalListingLite,
 } from './src/server/realtimePlaces.ts';
+import { INDIA_STATES_AND_UTS, AUTHORITATIVE_SOURCES } from './src/data/indiaStatesAndUTs.ts';
+import type { NearbyCategoryKey } from './src/types.ts';
 
 initializeDatabase();
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const RAZORPAY_TEST_SECRET = process.env.RAZORPAY_KEY_SECRET || 'razorpay_test_hmac_secret_smart_tourism';
 const RAZORPAY_TEST_KEY_ID = process.env.RAZORPAY_KEY_ID || 'rzp_test_SmartTourismKA';
 
@@ -242,6 +248,165 @@ app.get('/api/places/discover', async (req, res) => {
     center: discovery.center,
     places: discovery.places,
     nearbyListings,
+  });
+});
+
+// ---------- SMART NEARBY TOURISM DISCOVERY ENGINE & 28 STATES / 8 UTs ----------
+app.get('/api/india/states', (_req, res) => {
+  const destRows = db
+    .prepare('SELECT id, name, slug, region, district, tagline, lat, lng, image_url, rating_avg, review_count FROM destinations')
+    .all() as Array<Record<string, unknown>>;
+  const listingRows = db
+    .prepare('SELECT id, listing_type, location, destination_id FROM listings WHERE is_active = 1 AND is_verified = 1')
+    .all() as Array<Record<string, unknown>>;
+
+  const states = INDIA_STATES_AND_UTS.map((st) => {
+    const nameLower = st.name.toLowerCase();
+    const matchedDestinations = destRows.filter((d) => {
+      const reg = String(d.region || '').toLowerCase();
+      const dist = String(d.district || '').toLowerCase();
+      return (
+        reg.includes(nameLower) ||
+        dist.includes(nameLower) ||
+        (st.code === 'DL' && (reg.includes('delhi') || dist.includes('delhi'))) ||
+        (st.code === 'JK' && (reg.includes('kashmir') || reg.includes('jammu'))) ||
+        (st.code === 'KA' &&
+          (reg.includes('western ghats') ||
+            reg.includes('tungabhadra') ||
+            reg.includes('malnad') ||
+            reg.includes('mysore') ||
+            reg.includes('karavali') ||
+            reg.includes('tulu') ||
+            reg.includes('chalukyan')))
+      );
+    });
+    const matchedDestIds = new Set(matchedDestinations.map((d) => Number(d.id)));
+    const matchedListingsCount = listingRows.filter(
+      (l) => matchedDestIds.has(Number(l.destination_id)) || String(l.location || '').toLowerCase().includes(nameLower)
+    ).length;
+
+    return {
+      ...st,
+      portalDestinationsCount: matchedDestinations.length,
+      portalListingsCount: matchedListingsCount,
+      portalDestinations: matchedDestinations.map((d) => ({
+        id: d.id,
+        name: d.name,
+        slug: d.slug,
+        district: d.district,
+        tagline: d.tagline,
+        lat: d.lat,
+        lng: d.lng,
+        image_url: d.image_url,
+      })),
+    };
+  });
+
+  res.json({
+    totalStates: states.filter((s) => s.type === 'state').length,
+    totalUnionTerritories: states.filter((s) => s.type === 'ut').length,
+    authoritativeSources: AUTHORITATIVE_SOURCES,
+    states,
+  });
+});
+
+app.get('/api/nearby/discover', async (req, res) => {
+  const q = req.query.q ? String(req.query.q) : undefined;
+  const lat = req.query.lat !== undefined && req.query.lat !== '' ? Number(req.query.lat) : undefined;
+  const lng = req.query.lng !== undefined && req.query.lng !== '' ? Number(req.query.lng) : undefined;
+  const radiusKm = req.query.radius ? Number(req.query.radius) : 25;
+  const category = (req.query.category ? String(req.query.category) : 'all') as NearbyCategoryKey;
+  const sort = (req.query.sort ? String(req.query.sort) : 'recommended') as 'recommended' | 'distance' | 'rating';
+  const interestsRaw = req.query.interests ? String(req.query.interests) : '';
+  const interests = interestsRaw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const portalPlaces = getPortalPlaceSuggestions();
+  const portalDestinations = db
+    .prepare('SELECT id, name, slug, region, district, tagline, description, lat, lng, image_url, rating_avg, review_count FROM destinations')
+    .all() as PortalDestinationLite[];
+
+  const rawListings = db
+    .prepare(
+      `SELECT l.id, l.title, l.subtitle, l.description, l.listing_type, l.category_label, l.location, l.lat, l.lng,
+              l.price_per_unit, l.price_unit, l.rating_avg, l.review_count, l.images_json
+       FROM listings l
+       WHERE l.is_active = 1 AND l.is_verified = 1`
+    )
+    .all() as Array<Record<string, unknown>>;
+
+  const portalListings: PortalListingLite[] = rawListings.map((r) => ({
+    id: Number(r.id),
+    title: String(r.title),
+    subtitle: String(r.subtitle || ''),
+    description: String(r.description || ''),
+    listing_type: r.listing_type as PortalListingLite['listing_type'],
+    category_label: String(r.category_label || ''),
+    location: String(r.location || ''),
+    lat: Number(r.lat),
+    lng: Number(r.lng),
+    price_per_unit: Number(r.price_per_unit),
+    price_unit: String(r.price_unit || 'night'),
+    rating_avg: Number(r.rating_avg || 0),
+    review_count: Number(r.review_count || 0),
+    images: safeJson<string[]>(r.images_json as string, []),
+  }));
+
+  const result = await discoverNearbyTourism({
+    q,
+    lat,
+    lng,
+    radiusKm,
+    category,
+    interests,
+    sort,
+    portalPlaces,
+    portalDestinations,
+    portalListings,
+  });
+
+  res.json(result);
+});
+
+app.post('/api/nearby/itinerary', optionalAuth, (req: AuthedRequest, res) => {
+  const { destinationLabel = 'India', daysCount = 2, places = [] } = req.body || {};
+  const generated = buildNearbyTripItinerary({
+    destinationLabel: String(destinationLabel),
+    daysCount: Number(daysCount) || 2,
+    places: Array.isArray(places) ? places : [],
+  });
+  res.json(generated);
+});
+
+app.post('/api/nearby/itinerary/save', optionalAuth, (req: AuthedRequest, res) => {
+  const { destinationName, startDate, endDate, travelers = 2, budgetInr = 12000, interests = ['Nearby Discovery'], itinerary } =
+    req.body || {};
+  if (!destinationName || !itinerary) {
+    res.status(400).json({ error: 'Destination name and itinerary content are required.' });
+    return;
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const info = db
+    .prepare(
+      `INSERT INTO travel_itineraries (user_id, destination_name, start_date, end_date, budget_inr, travelers_count, interests_json, itinerary_json)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      req.user?.userId || null,
+      String(destinationName),
+      String(startDate || today),
+      String(endDate || today),
+      Number(budgetInr) || 12000,
+      Number(travelers) || 2,
+      JSON.stringify(Array.isArray(interests) ? interests : ['Nearby Discovery']),
+      JSON.stringify(itinerary)
+    );
+
+  res.status(201).json({
+    id: Number(info.lastInsertRowid),
+    message: 'Nearby trip itinerary saved successfully.',
   });
 });
 
@@ -2122,7 +2287,7 @@ app.post('/api/ai/maps-insights', rateLimit(30, 60_000), async (req, res) => {
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -2136,6 +2301,9 @@ async function startServer() {
 
   const httpServer = http.createServer(app);
   const wss = new WebSocketServer({ server: httpServer, path: '/ws/live' });
+  wss.on('error', (err) => {
+    console.warn('WebSocket server warning:', err instanceof Error ? err.message : err);
+  });
 
   wss.on('connection', async (clientWs, req) => {
     const ai = createGeminiClient();

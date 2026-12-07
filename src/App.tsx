@@ -11,6 +11,7 @@ import { DestinationDetailPage } from './pages/DestinationDetailPage';
 import { ListingDetailPage } from './pages/ListingDetailPage';
 import { SmartPlannerPage } from './pages/SmartPlannerPage';
 import { Heritage3DPage } from './pages/Heritage3DPage';
+import { StatesExplorerPage } from './pages/StatesExplorerPage';
 import { AuthPage } from './pages/AuthPage';
 import { TouristDashboardPage } from './pages/TouristDashboardPage';
 import { BusinessDashboardPage } from './pages/BusinessDashboardPage';
@@ -57,6 +58,7 @@ function AppShell({ mapsQuotaExceeded }: { mapsQuotaExceeded: boolean }) {
           <Route path="/destinations/:id" element={<DestinationDetailPage />} />
           <Route path="/listings/:id" element={<ListingDetailPage />} />
           <Route path="/planner" element={<SmartPlannerPage />} />
+          <Route path="/states" element={<StatesExplorerPage />} />
           <Route path="/heritage-3d" element={<Heritage3DPage />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/dashboard" element={<TouristDashboardPage />} />

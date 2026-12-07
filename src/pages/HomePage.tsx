@@ -6,6 +6,7 @@ import type { Destination, Listing } from '../types';
 import { ResilientImage } from '../components/ResilientImage';
 import { ListingCard } from '../components/ListingCard';
 import { IndiaPlaceInput } from '../components/IndiaPlaceInput';
+import { ExploreAroundYou } from '../components/ExploreAroundYou';
 import { useI18n } from '../context/I18nContext';
 import { useRealtimeEvents } from '../hooks/useRealtimeEvents';
 
@@ -313,10 +314,10 @@ export function HomePage() {
               </Link>
             ))}
             <Link
-              to="/explore?type=live"
+              to="/states"
               className="px-3 py-1.5 rounded-lg bg-emerald-400/20 hover:bg-emerald-400/30 text-emerald-100 font-medium border border-emerald-300/30 transition-colors whitespace-nowrap"
             >
-              Live Landmarks Finder
+              28 States & 8 UTs Directory
             </Link>
             <Link
               to="/heritage-3d"
@@ -328,6 +329,16 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* EXPLORE AROUND YOU — SMART NEARBY TOURISM DISCOVERY ENGINE */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <ExploreAroundYou
+          initialDestination={searchDest.trim() || 'Hampi'}
+          initialLat={userCoords?.lat}
+          initialLng={userCoords?.lng}
+          defaultRadiusKm={25}
+        />
+      </div>
 
       {/* FEATURED DESTINATIONS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">

@@ -150,3 +150,62 @@ export interface RealWorldPlace {
   source: 'wikipedia_live' | 'openstreetmap_live';
 }
 
+export type NearbyCategoryKey =
+  | 'all'
+  | 'attraction'
+  | 'waterfall'
+  | 'fort_monument'
+  | 'temple_heritage'
+  | 'lake_viewpoint'
+  | 'nature_park'
+  | 'adventure'
+  | 'museum'
+  | 'cultural'
+  | 'restaurant'
+  | 'homestay_hotel'
+  | 'tour_guide';
+
+export interface NearbyTourismPlace {
+  id: string;
+  name: string;
+  categoryKey: Exclude<NearbyCategoryKey, 'all'>;
+  categoryLabel: string;
+  location: string;
+  lat: number;
+  lng: number;
+  distance_km: number;
+  road_distance_km?: number;
+  travel_time_min?: number;
+  rating_avg?: number;
+  review_count?: number;
+  opening_hours?: string;
+  price_text?: string;
+  description: string;
+  image_url?: string;
+  portal_link?: string;
+  external_url?: string;
+  unesco_or_asi?: string;
+  data_origin: 'portal_verified' | 'wikipedia_live' | 'openstreetmap_live' | 'directory_reference';
+  recommendation_score: number;
+  is_extended_popular?: boolean;
+}
+
+export interface NearbyItinerarySlot {
+  period: 'Morning' | 'Afternoon' | 'Evening';
+  placeName: string;
+  categoryLabel: string;
+  distanceKm?: number;
+  notes: string;
+  lat?: number;
+  lng?: number;
+  portalLink?: string;
+  externalUrl?: string;
+}
+
+export interface NearbyItineraryDay {
+  dayNumber: number;
+  title: string;
+  slots: NearbyItinerarySlot[];
+}
+
+

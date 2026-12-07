@@ -6,6 +6,7 @@ import type { Destination, Listing } from '../types';
 import { ResilientImage } from '../components/ResilientImage';
 import { ListingCard } from '../components/ListingCard';
 import { TourismMap } from '../components/TourismMap';
+import { ExploreAroundYou } from '../components/ExploreAroundYou';
 import { useAuth } from '../context/AuthContext';
 import { useRealtimeEvents } from '../hooks/useRealtimeEvents';
 
@@ -205,6 +206,17 @@ export function DestinationDetailPage() {
           </div>
         )}
       </section>
+
+      {/* Automatic Nearby Attractions & Local Businesses Discovery */}
+      <div className="pt-4 border-t border-stone-200">
+        <ExploreAroundYou
+          initialDestination={destination.name}
+          initialLat={destination.lat}
+          initialLng={destination.lng}
+          defaultRadiusKm={25}
+          compact
+        />
+      </div>
     </div>
   );
 }

@@ -81,6 +81,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/states" className="hover:text-white transition-colors">
+                  28 States & 8 UTs Directory
+                </Link>
+              </li>
+              <li>
                 <Link to="/planner" className="hover:text-white transition-colors">
                   AI Travel Planner
                 </Link>

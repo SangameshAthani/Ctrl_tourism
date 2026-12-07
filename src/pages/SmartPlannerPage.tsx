@@ -6,6 +6,7 @@ import type { Destination } from '../types';
 import { ResilientImage } from '../components/ResilientImage';
 import { IndiaPlaceInput } from '../components/IndiaPlaceInput';
 import { LiveGroundingExplorer } from '../components/LiveGroundingExplorer';
+import { ExploreAroundYou } from '../components/ExploreAroundYou';
 
 const INTEREST_OPTIONS = [
   'Heritage Temples & Forts',
@@ -495,6 +496,10 @@ export function SmartPlannerPage() {
           ))}
         </div>
       </section>
+
+      <div className="pt-4 border-t border-stone-200">
+        <ExploreAroundYou initialDestination={destination || 'Jaipur'} defaultRadiusKm={25} compact />
+      </div>
 
       <LiveGroundingExplorer defaultDestination={destination || 'Jaipur'} />
     </div>

@@ -1,4 +1,6 @@
 import type { Response } from 'express';
+import { INDIA_STATES_AND_UTS } from '../data/indiaStatesAndUTs.ts';
+import type { NearbyCategoryKey, NearbyItineraryDay, NearbyTourismPlace } from '../types.ts';
 
 export interface IndiaPlaceSuggestion {
   name: string;
@@ -24,8 +26,43 @@ export interface RealWorldPlace {
   source: 'wikipedia_live' | 'openstreetmap_live';
 }
 
-// Fast built-in pan-India hubs covering all regions/states for instant zero-latency matching
+export const NEARBY_CATEGORY_LABELS: Record<Exclude<NearbyCategoryKey, 'all'>, string> = {
+  attraction: 'Tourist Attraction',
+  waterfall: 'Waterfall',
+  fort_monument: 'Fort & Monument',
+  temple_heritage: 'Temple & Heritage',
+  lake_viewpoint: 'Lake & Viewpoint',
+  nature_park: 'Nature Park & Forest',
+  adventure: 'Adventure',
+  museum: 'Museum',
+  cultural: 'Cultural Attraction',
+  restaurant: 'Local Restaurant',
+  homestay_hotel: 'Homestay & Hotel',
+  tour_guide: 'Local Tour Guide',
+};
+
+// Fast built-in pan-India hubs covering all 28 States & 8 UTs for instant zero-latency matching
 export const PAN_INDIA_PLACES: IndiaPlaceSuggestion[] = [
+  ...INDIA_STATES_AND_UTS.map((s) => ({
+    name: s.name,
+    displayName: `${s.name} (${s.type === 'ut' ? 'Union Territory' : 'State'})`,
+    state: s.name,
+    district: s.capital,
+    lat: s.lat,
+    lng: s.lng,
+    source: 'india_directory' as const,
+  })),
+  ...INDIA_STATES_AND_UTS.flatMap((s) =>
+    s.spots.map((sp) => ({
+      name: sp.name,
+      displayName: `${sp.name}, ${s.name}`,
+      state: s.name,
+      district: sp.district,
+      lat: sp.lat,
+      lng: sp.lng,
+      source: 'india_directory' as const,
+    }))
+  ),
   { name: 'Jaipur', displayName: 'Jaipur, Rajasthan', state: 'Rajasthan', district: 'Jaipur', lat: 26.9124, lng: 75.7873, source: 'india_directory' },
   { name: 'Udaipur', displayName: 'Udaipur, Rajasthan', state: 'Rajasthan', district: 'Udaipur', lat: 24.5854, lng: 73.7125, source: 'india_directory' },
   { name: 'Jaisalmer', displayName: 'Jaisalmer, Rajasthan', state: 'Rajasthan', district: 'Jaisalmer', lat: 26.9157, lng: 70.9083, source: 'india_directory' },
@@ -38,47 +75,34 @@ export const PAN_INDIA_PLACES: IndiaPlaceSuggestion[] = [
   { name: 'Dharamshala', displayName: 'Dharamshala, Himachal Pradesh', state: 'Himachal Pradesh', district: 'Kangra', lat: 32.219, lng: 76.3234, source: 'india_directory' },
   { name: 'Spiti Valley', displayName: 'Spiti Valley, Himachal Pradesh', state: 'Himachal Pradesh', district: 'Lahaul & Spiti', lat: 32.2461, lng: 78.0349, source: 'india_directory' },
   { name: 'Leh', displayName: 'Leh, Ladakh', state: 'Ladakh', district: 'Leh', lat: 34.1526, lng: 77.5771, source: 'india_directory' },
-  { name: 'Srinagar', displayName: 'Srinagar, Jammu & Kashmir', state: 'Jammu & Kashmir', district: 'Srinagar', lat: 34.0837, lng: 74.7973, source: 'india_directory' },
+  { name: 'Srinagar', displayName: 'Srinagar, Jammu and Kashmir', state: 'Jammu and Kashmir', district: 'Srinagar', lat: 34.0837, lng: 74.7973, source: 'india_directory' },
   { name: 'Amritsar', displayName: 'Amritsar, Punjab', state: 'Punjab', district: 'Amritsar', lat: 31.634, lng: 74.8723, source: 'india_directory' },
-  { name: 'New Delhi', displayName: 'New Delhi, Delhi', state: 'Delhi', district: 'New Delhi', lat: 28.6139, lng: 77.209, source: 'india_directory' },
+  { name: 'New Delhi', displayName: 'New Delhi, Delhi (NCT)', state: 'Delhi (NCT)', district: 'New Delhi', lat: 28.6139, lng: 77.209, source: 'india_directory' },
   { name: 'Mumbai', displayName: 'Mumbai, Maharashtra', state: 'Maharashtra', district: 'Mumbai', lat: 19.076, lng: 72.8777, source: 'india_directory' },
   { name: 'Pune', displayName: 'Pune, Maharashtra', state: 'Maharashtra', district: 'Pune', lat: 18.5204, lng: 73.8567, source: 'india_directory' },
-  { name: 'Aurangabad', displayName: 'Chhatrapati Sambhajinagar (Ajanta-Ellora), Maharashtra', state: 'Maharashtra', district: 'Aurangabad', lat: 19.8762, lng: 75.3433, source: 'india_directory' },
-  { name: 'Goa', displayName: 'Panaji & Coastal Goa, Goa', state: 'Goa', district: 'North Goa', lat: 15.2993, lng: 74.124, source: 'india_directory' },
-  { name: 'Rann of Kutch', displayName: 'Bhuj & Rann of Kutch, Gujarat', state: 'Gujarat', district: 'Kachchh', lat: 23.7337, lng: 69.8597, source: 'india_directory' },
-  { name: 'Ahmedabad', displayName: 'Ahmedabad, Gujarat', state: 'Gujarat', district: 'Ahmedabad', lat: 23.0225, lng: 72.5714, source: 'india_directory' },
-  { name: 'Khajuraho', displayName: 'Khajuraho, Madhya Pradesh', state: 'Madhya Pradesh', district: 'Chhatarpur', lat: 24.8318, lng: 79.9199, source: 'india_directory' },
-  { name: 'Bhopal', displayName: 'Bhopal, Madhya Pradesh', state: 'Madhya Pradesh', district: 'Bhopal', lat: 23.2599, lng: 77.4126, source: 'india_directory' },
+  { name: 'Goa', displayName: 'Panaji & Coastal Goa, Goa', state: 'Goa', district: 'North Goa', lat: 15.4909, lng: 73.8278, source: 'india_directory' },
   { name: 'Munnar', displayName: 'Munnar, Kerala', state: 'Kerala', district: 'Idukki', lat: 10.0889, lng: 77.0595, source: 'india_directory' },
   { name: 'Alleppey', displayName: 'Alappuzha (Alleppey), Kerala', state: 'Kerala', district: 'Alappuzha', lat: 9.4981, lng: 76.3388, source: 'india_directory' },
   { name: 'Kochi', displayName: 'Fort Kochi, Kerala', state: 'Kerala', district: 'Ernakulam', lat: 9.9312, lng: 76.2673, source: 'india_directory' },
   { name: 'Wayanad', displayName: 'Wayanad, Kerala', state: 'Kerala', district: 'Wayanad', lat: 11.6854, lng: 76.132, source: 'india_directory' },
-  { name: 'Puducherry', displayName: 'Puducherry (Pondicherry)', state: 'Puducherry', district: 'Puducherry', lat: 11.9416, lng: 79.8083, source: 'india_directory' },
   { name: 'Ooty', displayName: 'Ooty (Udhagamandalam), Tamil Nadu', state: 'Tamil Nadu', district: 'Nilgiris', lat: 11.4102, lng: 76.695, source: 'india_directory' },
-  { name: 'Kodaikanal', displayName: 'Kodaikanal, Tamil Nadu', state: 'Tamil Nadu', district: 'Dindigul', lat: 10.2381, lng: 77.4892, source: 'india_directory' },
   { name: 'Madurai', displayName: 'Madurai, Tamil Nadu', state: 'Tamil Nadu', district: 'Madurai', lat: 9.9252, lng: 78.1198, source: 'india_directory' },
-  { name: 'Chennai', displayName: 'Chennai, Tamil Nadu', state: 'Tamil Nadu', district: 'Chennai', lat: 13.0827, lng: 80.2707, source: 'india_directory' },
-  { name: 'Hyderabad', displayName: 'Hyderabad, Telangana', state: 'Telangana', district: 'Hyderabad', lat: 17.385, lng: 78.4867, source: 'india_directory' },
-  { name: 'Visakhapatnam', displayName: 'Visakhapatnam & Araku, Andhra Pradesh', state: 'Andhra Pradesh', district: 'Visakhapatnam', lat: 17.6868, lng: 83.2185, source: 'india_directory' },
   { name: 'Bengaluru', displayName: 'Bengaluru, Karnataka', state: 'Karnataka', district: 'Bengaluru Urban', lat: 12.9716, lng: 77.5946, source: 'india_directory' },
   { name: 'Coorg', displayName: 'Coorg (Kodagu), Karnataka', state: 'Karnataka', district: 'Kodagu', lat: 12.3375, lng: 75.8069, source: 'india_directory' },
   { name: 'Hampi', displayName: 'Hampi, Karnataka', state: 'Karnataka', district: 'Vijayanagara', lat: 15.335, lng: 76.46, source: 'india_directory' },
   { name: 'Mysuru', displayName: 'Mysuru, Karnataka', state: 'Karnataka', district: 'Mysuru', lat: 12.2958, lng: 76.6394, source: 'india_directory' },
   { name: 'Gokarna', displayName: 'Gokarna, Karnataka', state: 'Karnataka', district: 'Uttara Kannada', lat: 14.5479, lng: 74.3188, source: 'india_directory' },
   { name: 'Darjeeling', displayName: 'Darjeeling, West Bengal', state: 'West Bengal', district: 'Darjeeling', lat: 27.041, lng: 88.2663, source: 'india_directory' },
-  { name: 'Kolkata', displayName: 'Kolkata, West Bengal', state: 'West Bengal', district: 'Kolkata', lat: 22.5726, lng: 88.3639, source: 'india_directory' },
-  { name: 'Shillong', displayName: 'Shillong & Cherrapunji, Meghalaya', state: 'Meghalaya', district: 'East Khasi Hills', lat: 25.5788, lng: 91.8933, source: 'india_directory' },
-  { name: 'Gangtok', displayName: 'Gangtok, Sikkim', state: 'Sikkim', district: 'East Sikkim', lat: 27.3314, lng: 88.6138, source: 'india_directory' },
-  { name: 'Kaziranga', displayName: 'Kaziranga, Assam', state: 'Assam', district: 'Golaghat', lat: 26.5775, lng: 93.1711, source: 'india_directory' },
-  { name: 'Tawang', displayName: 'Tawang, Arunachal Pradesh', state: 'Arunachal Pradesh', district: 'Tawang', lat: 27.5861, lng: 91.8594, source: 'india_directory' },
+  { name: 'Shillong', displayName: 'Shillong & Sohra, Meghalaya', state: 'Meghalaya', district: 'East Khasi Hills', lat: 25.5788, lng: 91.8933, source: 'india_directory' },
+  { name: 'Gangtok', displayName: 'Gangtok, Sikkim', state: 'Sikkim', district: 'Gangtok', lat: 27.3314, lng: 88.6138, source: 'india_directory' },
   { name: 'Puri', displayName: 'Puri & Konark, Odisha', state: 'Odisha', district: 'Puri', lat: 19.8135, lng: 85.8312, source: 'india_directory' },
-  { name: 'Port Blair', displayName: 'Sri Vijaya Puram (Andaman Islands)', state: 'Andaman & Nicobar', district: 'South Andaman', lat: 11.6234, lng: 92.7265, source: 'india_directory' },
+  { name: 'Hyderabad', displayName: 'Hyderabad, Telangana', state: 'Telangana', district: 'Hyderabad', lat: 17.385, lng: 78.4867, source: 'india_directory' },
 ];
 
-// Simple in-memory caches to keep external API calls fast and respectful
 const autocompleteCache = new Map<string, { ts: number; items: IndiaPlaceSuggestion[] }>();
 const discoverCache = new Map<string, { ts: number; center: { lat: number; lng: number; label: string }; places: RealWorldPlace[] }>();
-const CACHE_TTL_MS = 1000 * 60 * 10; // 10 minutes
+const nearbyLiveCache = new Map<string, { ts: number; livePlaces: NearbyTourismPlace[] }>();
+const CACHE_TTL_MS = 1000 * 60 * 10;
 
 export function haversineDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
@@ -115,10 +139,15 @@ export async function searchIndiaPlaces(query: string, portalPlaces: IndiaPlaceS
   const clean = query.trim();
   const qLower = clean.toLowerCase();
 
-  // Merge portal + directory matches first
   const merged = new Map<string, IndiaPlaceSuggestion>();
   for (const item of [...portalPlaces, ...PAN_INDIA_PLACES]) {
-    if (!clean || item.name.toLowerCase().includes(qLower) || item.displayName.toLowerCase().includes(qLower) || item.state.toLowerCase().includes(qLower)) {
+    if (
+      !clean ||
+      item.name.toLowerCase().includes(qLower) ||
+      item.displayName.toLowerCase().includes(qLower) ||
+      item.state.toLowerCase().includes(qLower) ||
+      item.district.toLowerCase().includes(qLower)
+    ) {
       const key = item.name.toLowerCase();
       if (!merged.has(key)) merged.set(key, item);
     }
@@ -136,7 +165,6 @@ export async function searchIndiaPlaces(query: string, portalPlaces: IndiaPlaceS
     return Array.from(merged.values()).slice(0, 12);
   }
 
-  // Live OpenStreetMap Nominatim lookup restricted to India (countrycodes=in)
   const url = `https://nominatim.openstreetmap.org/search?countrycodes=in&format=jsonv2&addressdetails=1&limit=7&q=${encodeURIComponent(clean)}`;
   const osmRows = await fetchJsonWithTimeout<
     Array<{
@@ -153,7 +181,7 @@ export async function searchIndiaPlaces(query: string, portalPlaces: IndiaPlaceS
         state?: string;
       };
     }>
-  >(url, 3200);
+  >(url, 3000);
 
   const liveItems: IndiaPlaceSuggestion[] = [];
   if (Array.isArray(osmRows)) {
@@ -186,6 +214,546 @@ export async function searchIndiaPlaces(query: string, portalPlaces: IndiaPlaceS
   return Array.from(merged.values()).slice(0, 12);
 }
 
+function classifyPlaceText(name: string, rawTags?: Record<string, string>): Exclude<NearbyCategoryKey, 'all'> {
+  const lower = `${name} ${rawTags?.tourism || ''} ${rawTags?.historic || ''} ${rawTags?.natural || ''} ${rawTags?.waterway || ''} ${rawTags?.amenity || ''} ${rawTags?.leisure || ''} ${rawTags?.description || ''}`.toLowerCase();
+
+  if (rawTags?.waterway === 'waterfall' || /waterfall|falls|cascade|jalapata/.test(lower)) return 'waterfall';
+  if (rawTags?.tourism === 'museum' || /museum|gallery|planetarium/.test(lower)) return 'museum';
+  if (
+    rawTags?.historic === 'fort' ||
+    rawTags?.historic === 'castle' ||
+    rawTags?.historic === 'palace' ||
+    rawTags?.historic === 'monument' ||
+    rawTags?.historic === 'ruins' ||
+    /\bfort\b|palace|citadel|mahal|stupa|stepwell|baori|minar|tomb|ruins|monument/.test(lower)
+  ) {
+    return 'fort_monument';
+  }
+  if (
+    rawTags?.amenity === 'place_of_worship' ||
+    /temple|monastery|gompa|church|basilica|mosque|gurudwara|shrine|ghat|ashram/.test(lower)
+  ) {
+    return 'temple_heritage';
+  }
+  if (
+    rawTags?.tourism === 'viewpoint' ||
+    rawTags?.natural === 'water' ||
+    /lake|viewpoint|point|peak|hill|backwater|lagoon|river|dam|reservoir|sunrise|sunset/.test(lower)
+  ) {
+    return 'lake_viewpoint';
+  }
+  if (
+    rawTags?.leisure === 'nature_reserve' ||
+    rawTags?.boundary === 'national_park' ||
+    /national park|sanctuary|forest|biosphere|botanical|garden|reserve|valley|caves/.test(lower)
+  ) {
+    return 'nature_park';
+  }
+  if (/trek|rafting|adventure|camp|snorkel|kayak|safari|paragliding|trail|atoll/.test(lower)) return 'adventure';
+  if (rawTags?.amenity === 'restaurant' || rawTags?.amenity === 'cafe' || /restaurant|kitchen|dhaba|cafe|bhojanalaya|dining/.test(lower)) {
+    return 'restaurant';
+  }
+  if (
+    rawTags?.tourism === 'guest_house' ||
+    rawTags?.tourism === 'hotel' ||
+    rawTags?.tourism === 'hostel' ||
+    /homestay|hotel|resort|haveli|estate|guest house|lodge/.test(lower)
+  ) {
+    return 'homestay_hotel';
+  }
+  if (/handicraft|artisan|craft|village|cultural|folk|music|dance|atelier|loom|silk|bazaar/.test(lower)) return 'cultural';
+  return 'attraction';
+}
+
+async function enrichWithOsrmRouting(
+  center: { lat: number; lng: number },
+  places: NearbyTourismPlace[]
+): Promise<void> {
+  const candidates = places.slice(0, 14).filter((p) => p.distance_km > 0.1 && p.distance_km <= 150);
+  if (candidates.length === 0) return;
+
+  const coordParts = [`${center.lng},${center.lat}`, ...candidates.map((p) => `${p.lng},${p.lat}`)];
+  const osrmUrl = `https://router.project-osrm.org/table/v1/driving/${coordParts.join(';')}?sources=0&annotations=duration,distance`;
+
+  const data = await fetchJsonWithTimeout<{
+    code?: string;
+    durations?: Array<Array<number | null>>;
+    distances?: Array<Array<number | null>>;
+  }>(osrmUrl, 2400);
+
+  if (!data || data.code !== 'Ok' || !data.durations?.[0] || !data.distances?.[0]) {
+    return;
+  }
+
+  const durations = data.durations[0];
+  const distances = data.distances[0];
+  for (let i = 0; i < candidates.length; i++) {
+    const durSec = durations[i + 1];
+    const distM = distances[i + 1];
+    if (typeof durSec === 'number' && Number.isFinite(durSec) && durSec > 0) {
+      candidates[i].travel_time_min = Math.max(1, Math.round(durSec / 60));
+    }
+    if (typeof distM === 'number' && Number.isFinite(distM) && distM > 0) {
+      candidates[i].road_distance_km = Number((distM / 1000).toFixed(1));
+    }
+  }
+}
+
+export interface PortalDestinationLite {
+  id: number;
+  name: string;
+  slug: string;
+  region: string;
+  district: string;
+  tagline: string;
+  description: string;
+  lat: number;
+  lng: number;
+  image_url: string;
+  rating_avg: number;
+  review_count: number;
+}
+
+export interface PortalListingLite {
+  id: number;
+  title: string;
+  subtitle: string;
+  description: string;
+  listing_type: 'homestay' | 'guide' | 'cultural' | 'restaurant';
+  category_label: string;
+  location: string;
+  lat: number;
+  lng: number;
+  price_per_unit: number;
+  price_unit: string;
+  rating_avg: number;
+  review_count: number;
+  images: string[];
+}
+
+export async function discoverNearbyTourism(params: {
+  q?: string;
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+  category?: NearbyCategoryKey;
+  interests?: string[];
+  sort?: 'recommended' | 'distance' | 'rating';
+  portalPlaces: IndiaPlaceSuggestion[];
+  portalDestinations: PortalDestinationLite[];
+  portalListings: PortalListingLite[];
+}): Promise<{
+  center: { lat: number; lng: number; label: string; state?: string };
+  radiusKm: number;
+  places: NearbyTourismPlace[];
+  extendedPopular: NearbyTourismPlace[];
+  nearbyBusinesses: Array<PortalListingLite & { distance_km: number }>;
+  sourcesUsed: string[];
+}> {
+  const radiusKm = [5, 10, 25, 50, 100].includes(Number(params.radiusKm)) ? Number(params.radiusKm) : 25;
+  let targetLat = params.lat;
+  let targetLng = params.lng;
+  let targetLabel = params.q?.trim() || '';
+  let targetState: string | undefined;
+
+  if ((targetLat === undefined || targetLng === undefined || Number.isNaN(targetLat) || Number.isNaN(targetLng)) && params.q?.trim()) {
+    const matches = await searchIndiaPlaces(params.q.trim(), params.portalPlaces);
+    if (matches.length > 0) {
+      targetLat = matches[0].lat;
+      targetLng = matches[0].lng;
+      targetLabel = matches[0].displayName;
+      targetState = matches[0].state;
+    }
+  }
+
+  if (targetLat === undefined || targetLng === undefined || Number.isNaN(targetLat) || Number.isNaN(targetLng)) {
+    targetLat = 15.335;
+    targetLng = 76.46;
+    targetLabel = 'Hampi, Karnataka';
+    targetState = 'Karnataka';
+  }
+
+  if (!targetLabel) {
+    // Reverse label from nearest known India hub
+    let closest = PAN_INDIA_PLACES[0];
+    let bestD = Infinity;
+    for (const p of [...params.portalPlaces, ...PAN_INDIA_PLACES]) {
+      const d = haversineDistanceKm(targetLat, targetLng, p.lat, p.lng);
+      if (d < bestD) {
+        bestD = d;
+        closest = p;
+      }
+    }
+    targetLabel = bestD <= 40 ? `Near ${closest.displayName}` : `${targetLat.toFixed(3)}°N, ${targetLng.toFixed(3)}°E`;
+    targetState = closest.state;
+  }
+
+  const cacheKey = `${targetLat.toFixed(2)},${targetLng.toFixed(2)}:${radiusKm}`;
+  let livePlaces: NearbyTourismPlace[] = [];
+  const cachedLive = nearbyLiveCache.get(cacheKey);
+  if (cachedLive && Date.now() - cachedLive.ts < CACHE_TTL_MS) {
+    livePlaces = cachedLive.livePlaces.map((p) => ({ ...p }));
+  } else {
+    const wikiRadiusM = Math.min(10000, radiusKm * 1000);
+    const overpassRadiusM = Math.min(45000, radiusKm * 1000);
+    const wikiGeoUrl = `https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gsradius=${wikiRadiusM}&gslimit=14&gscoord=${targetLat}|${targetLng}&format=json`;
+    const overpassQuery = `[out:json][timeout:5];(node["tourism"~"attraction|museum|viewpoint|guest_house|hotel|gallery"](around:${overpassRadiusM},${targetLat},${targetLng});node["historic"~"monument|fort|palace|ruins|castle|temple"](around:${overpassRadiusM},${targetLat},${targetLng});node["waterway"="waterfall"](around:${overpassRadiusM},${targetLat},${targetLng});node["leisure"="nature_reserve"](around:${overpassRadiusM},${targetLat},${targetLng});node["amenity"="restaurant"](around:${Math.min(15000, overpassRadiusM)},${targetLat},${targetLng}););out body 24;`;
+    const overpassUrl = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(overpassQuery)}`;
+
+    const [wikiGeo, overpassData] = await Promise.all([
+      fetchJsonWithTimeout<{
+        query?: { geosearch?: Array<{ pageid: number; title: string; lat: number; lon: number; dist: number }> };
+      }>(wikiGeoUrl, 4000),
+      fetchJsonWithTimeout<{
+        elements?: Array<{ id: number; lat: number; lon: number; tags?: Record<string, string> }>;
+      }>(overpassUrl, 4500),
+    ]);
+
+    const seenLive = new Set<string>();
+    const geoHits = wikiGeo?.query?.geosearch || [];
+    if (geoHits.length > 0) {
+      const pageIds = geoHits.map((g) => g.pageid).join('|');
+      const detailsUrl = `https://en.wikipedia.org/w/api.php?action=query&pageids=${pageIds}&prop=extracts|pageimages|info&inprop=url&exintro=1&explaintext=1&exsentences=2&pithumbsize=640&format=json`;
+      const details = await fetchJsonWithTimeout<{
+        query?: {
+          pages?: Record<
+            string,
+            { pageid: number; title: string; extract?: string; fullurl?: string; thumbnail?: { source: string } }
+          >;
+        };
+      }>(detailsUrl, 3800);
+
+      const pagesMap = details?.query?.pages || {};
+      for (const hit of geoHits) {
+        if (!hit.title) continue;
+        const norm = hit.title.toLowerCase();
+        if (seenLive.has(norm)) continue;
+        seenLive.add(norm);
+        const page = pagesMap[String(hit.pageid)];
+        const catKey = classifyPlaceText(`${hit.title} ${page?.extract || ''}`);
+        const distKm = haversineDistanceKm(targetLat, targetLng, hit.lat, hit.lon);
+        livePlaces.push({
+          id: `wiki-${hit.pageid}`,
+          name: hit.title,
+          categoryKey: catKey,
+          categoryLabel: NEARBY_CATEGORY_LABELS[catKey],
+          location: targetLabel,
+          lat: hit.lat,
+          lng: hit.lon,
+          distance_km: distKm,
+          description:
+            page?.extract?.trim() ||
+            `Landmark documented on Wikipedia located ${distKm} km from ${targetLabel}.`,
+          image_url: page?.thumbnail?.source,
+          external_url: page?.fullurl || `https://en.wikipedia.org/?curid=${hit.pageid}`,
+          data_origin: 'wikipedia_live',
+          recommendation_score: 0,
+        });
+      }
+    }
+
+    for (const el of overpassData?.elements || []) {
+      const tags = el.tags || {};
+      const name = (tags['name:en'] || tags.name || '').trim();
+      if (!name || seenLive.has(name.toLowerCase())) continue;
+      seenLive.add(name.toLowerCase());
+      const catKey = classifyPlaceText(name, tags);
+      const distKm = haversineDistanceKm(targetLat, targetLng, el.lat, el.lon);
+      const addr = [tags['addr:street'], tags['addr:city'] || targetLabel].filter(Boolean).join(', ');
+      livePlaces.push({
+        id: `osm-${el.id}`,
+        name,
+        categoryKey: catKey,
+        categoryLabel: NEARBY_CATEGORY_LABELS[catKey],
+        location: addr || targetLabel,
+        lat: el.lat,
+        lng: el.lon,
+        distance_km: distKm,
+        opening_hours: tags.opening_hours || undefined,
+        description:
+          tags.description ||
+          `${NEARBY_CATEGORY_LABELS[catKey]} mapped on OpenStreetMap near ${targetLabel}. Verify current hours locally before visiting.`,
+        external_url: tags.website || `https://www.openstreetmap.org/node/${el.id}`,
+        data_origin: 'openstreetmap_live',
+        recommendation_score: 0,
+      });
+    }
+
+    if (livePlaces.length > 0) {
+      nearbyLiveCache.set(cacheKey, { ts: Date.now(), livePlaces });
+    }
+  }
+
+  // Merge Portal Destinations, Verified Portal Listings, and Authoritative State/UT Curated Spots
+  const combined: NearbyTourismPlace[] = [...livePlaces];
+  const seenKeys = new Set(combined.map((p) => p.name.toLowerCase()));
+
+  for (const dest of params.portalDestinations) {
+    const distKm = haversineDistanceKm(targetLat, targetLng, dest.lat, dest.lng);
+    if (seenKeys.has(dest.name.toLowerCase())) continue;
+    seenKeys.add(dest.name.toLowerCase());
+    const catKey = classifyPlaceText(`${dest.name} ${dest.tagline} ${dest.description}`);
+    combined.push({
+      id: `portal-dest-${dest.id}`,
+      name: dest.name,
+      categoryKey: catKey,
+      categoryLabel: NEARBY_CATEGORY_LABELS[catKey],
+      location: `${dest.district}, ${dest.region}`,
+      lat: dest.lat,
+      lng: dest.lng,
+      distance_km: distKm,
+      rating_avg: dest.review_count > 0 ? dest.rating_avg : undefined,
+      review_count: dest.review_count > 0 ? dest.review_count : undefined,
+      description: dest.tagline || dest.description,
+      image_url: dest.image_url,
+      portal_link: `/destinations/${dest.slug}`,
+      data_origin: 'portal_verified',
+      recommendation_score: 0,
+    });
+  }
+
+  for (const listing of params.portalListings) {
+    const distKm = haversineDistanceKm(targetLat, targetLng, listing.lat, listing.lng);
+    if (seenKeys.has(listing.title.toLowerCase())) continue;
+    seenKeys.add(listing.title.toLowerCase());
+    const catKey: Exclude<NearbyCategoryKey, 'all'> =
+      listing.listing_type === 'homestay'
+        ? 'homestay_hotel'
+        : listing.listing_type === 'guide'
+          ? 'tour_guide'
+          : listing.listing_type === 'restaurant'
+            ? 'restaurant'
+            : 'cultural';
+    combined.push({
+      id: `portal-listing-${listing.id}`,
+      name: listing.title,
+      categoryKey: catKey,
+      categoryLabel: NEARBY_CATEGORY_LABELS[catKey],
+      location: listing.location,
+      lat: listing.lat,
+      lng: listing.lng,
+      distance_km: distKm,
+      rating_avg: listing.review_count > 0 ? listing.rating_avg : undefined,
+      review_count: listing.review_count > 0 ? listing.review_count : undefined,
+      price_text: `₹${Number(listing.price_per_unit).toLocaleString('en-IN')} / ${listing.price_unit}`,
+      description: listing.subtitle || listing.description,
+      image_url: listing.images?.[0],
+      portal_link: `/listings/${listing.id}`,
+      data_origin: 'portal_verified',
+      recommendation_score: 0,
+    });
+  }
+
+  for (const st of INDIA_STATES_AND_UTS) {
+    for (const sp of st.spots) {
+      if (seenKeys.has(sp.name.toLowerCase())) continue;
+      seenKeys.add(sp.name.toLowerCase());
+      const distKm = haversineDistanceKm(targetLat, targetLng, sp.lat, sp.lng);
+      combined.push({
+        id: `dir-${st.code}-${sp.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        name: sp.name,
+        categoryKey: sp.category,
+        categoryLabel: NEARBY_CATEGORY_LABELS[sp.category],
+        location: `${sp.district}, ${st.name}`,
+        lat: sp.lat,
+        lng: sp.lng,
+        distance_km: distKm,
+        description: sp.summary,
+        external_url: st.officialTourismUrl,
+        unesco_or_asi: sp.unescoOrAsi,
+        data_origin: 'directory_reference',
+        recommendation_score: 0,
+      });
+    }
+  }
+
+  // Score every place smartly based on proximity, interests, verified portal/heritage significance
+  const interestTokens = (params.interests || []).map((s) => s.toLowerCase());
+  for (const p of combined) {
+    const proximityScore = Math.max(0, 60 - p.distance_km * 0.65);
+    const originBonus =
+      p.data_origin === 'portal_verified'
+        ? 14
+        : p.data_origin === 'wikipedia_live'
+          ? 10
+          : p.data_origin === 'openstreetmap_live'
+            ? 8
+            : p.unesco_or_asi
+              ? 12
+              : 6;
+    const ratingBonus = p.rating_avg ? p.rating_avg * 2.5 : 0;
+    let interestBonus = 0;
+    const haystack = `${p.name} ${p.categoryLabel} ${p.description}`.toLowerCase();
+    for (const tok of interestTokens) {
+      if (tok && haystack.includes(tok)) interestBonus += 12;
+    }
+    p.recommendation_score = Number((proximityScore + originBonus + ratingBonus + interestBonus).toFixed(1));
+  }
+
+  const filterCat = params.category && params.category !== 'all' ? params.category : null;
+
+  let withinRadius = combined.filter((p) => p.distance_km <= radiusKm && (!filterCat || p.categoryKey === filterCat));
+  const extendedPopular = combined
+    .filter(
+      (p) =>
+        p.distance_km > radiusKm &&
+        p.distance_km <= Math.max(radiusKm * 3, 280) &&
+        (!filterCat || p.categoryKey === filterCat) &&
+        (p.data_origin === 'portal_verified' || Boolean(p.unesco_or_asi) || Boolean(p.image_url))
+    )
+    .sort((a, b) => a.distance_km - b.distance_km)
+    .slice(0, 6)
+    .map((p) => ({ ...p, is_extended_popular: true }));
+
+  // Sort within radius
+  if (params.sort === 'distance') {
+    withinRadius.sort((a, b) => a.distance_km - b.distance_km);
+  } else if (params.sort === 'rating') {
+    withinRadius.sort((a, b) => (b.rating_avg ?? 0) - (a.rating_avg ?? 0) || a.distance_km - b.distance_km);
+  } else {
+    withinRadius.sort((a, b) => b.recommendation_score - a.recommendation_score || a.distance_km - b.distance_km);
+  }
+
+  withinRadius = withinRadius.slice(0, 24);
+
+  // Enrich top results with live OSRM road distance & driving duration (omitted cleanly if OSRM unavailable)
+  await enrichWithOsrmRouting({ lat: targetLat, lng: targetLng }, withinRadius);
+
+  // Nearby verified bookable local businesses within max(radiusKm, 150km)
+  const nearbyBusinesses = params.portalListings
+    .map((l) => ({
+      ...l,
+      distance_km: haversineDistanceKm(targetLat, targetLng, l.lat, l.lng),
+    }))
+    .sort((a, b) => a.distance_km - b.distance_km)
+    .slice(0, 6);
+
+  const sourcesUsed = Array.from(
+    new Set(
+      withinRadius.map((p) =>
+        p.data_origin === 'wikipedia_live'
+          ? 'Wikipedia GeoSearch (Live)'
+          : p.data_origin === 'openstreetmap_live'
+            ? 'OpenStreetMap Overpass (Live)'
+            : p.data_origin === 'portal_verified'
+              ? 'Portal Verified Listings'
+              : 'India 28 States & 8 UTs Reference Directory'
+      )
+    )
+  );
+
+  return {
+    center: { lat: targetLat, lng: targetLng, label: targetLabel, state: targetState },
+    radiusKm,
+    places: withinRadius,
+    extendedPopular,
+    nearbyBusinesses,
+    sourcesUsed,
+  };
+}
+
+export function buildNearbyTripItinerary(params: {
+  destinationLabel: string;
+  daysCount: number;
+  places: NearbyTourismPlace[];
+}): { summary: string; days: NearbyItineraryDay[] } {
+  const daysNum = Math.max(1, Math.min(5, Number(params.daysCount) || 2));
+  const morningPool = params.places.filter((p) =>
+    ['fort_monument', 'temple_heritage', 'museum', 'attraction'].includes(p.categoryKey)
+  );
+  const afternoonPool = params.places.filter((p) =>
+    ['waterfall', 'nature_park', 'lake_viewpoint', 'adventure'].includes(p.categoryKey)
+  );
+  const eveningPool = params.places.filter((p) =>
+    ['cultural', 'restaurant', 'homestay_hotel', 'tour_guide', 'lake_viewpoint'].includes(p.categoryKey)
+  );
+  const fallbackPool = [...params.places];
+
+  const usedIds = new Set<string>();
+  const pickNext = (pool: NearbyTourismPlace[]): NearbyTourismPlace | undefined => {
+    const found = pool.find((p) => !usedIds.has(p.id)) || fallbackPool.find((p) => !usedIds.has(p.id));
+    if (found) usedIds.add(found.id);
+    return found;
+  };
+
+  const days: NearbyItineraryDay[] = [];
+  for (let d = 1; d <= daysNum; d++) {
+    const morning = pickNext(morningPool);
+    const afternoon = pickNext(afternoonPool);
+    const evening = pickNext(eveningPool);
+
+    days.push({
+      dayNumber: d,
+      title:
+        d === 1
+          ? `Heritage & Natural Highlights around ${params.destinationLabel}`
+          : `Local Discovery Trail — Day ${d}`,
+      slots: [
+        morning
+          ? {
+              period: 'Morning',
+              placeName: morning.name,
+              categoryLabel: morning.categoryLabel,
+              distanceKm: morning.distance_km,
+              notes: morning.description,
+              lat: morning.lat,
+              lng: morning.lng,
+              portalLink: morning.portal_link,
+              externalUrl: morning.external_url,
+            }
+          : {
+              period: 'Morning',
+              placeName: `Heritage Walk in ${params.destinationLabel}`,
+              categoryLabel: 'Temple & Heritage',
+              notes: 'Start early to explore historic lanes and local monuments at a relaxed pace.',
+            },
+        afternoon
+          ? {
+              period: 'Afternoon',
+              placeName: afternoon.name,
+              categoryLabel: afternoon.categoryLabel,
+              distanceKm: afternoon.distance_km,
+              notes: afternoon.description,
+              lat: afternoon.lat,
+              lng: afternoon.lng,
+              portalLink: afternoon.portal_link,
+              externalUrl: afternoon.external_url,
+            }
+          : {
+              period: 'Afternoon',
+              placeName: `Scenic Nature & Viewpoint Excursion near ${params.destinationLabel}`,
+              categoryLabel: 'Nature Park & Forest',
+              notes: 'Explore nearby natural landscapes, viewpoints, or waterfalls.',
+            },
+        evening
+          ? {
+              period: 'Evening',
+              placeName: evening.name,
+              categoryLabel: evening.categoryLabel,
+              distanceKm: evening.distance_km,
+              notes: evening.description,
+              lat: evening.lat,
+              lng: evening.lng,
+              portalLink: evening.portal_link,
+              externalUrl: evening.external_url,
+            }
+          : {
+              period: 'Evening',
+              placeName: `Local Cuisine & Cultural Market in ${params.destinationLabel}`,
+              categoryLabel: 'Cultural Attraction',
+              notes: 'Savor regional dishes and browse verified local craft collectives.',
+            },
+      ],
+    });
+  }
+
+  return {
+    summary: `Auto-generated ${daysNum}-day nearby trip built from discovered attractions around ${params.destinationLabel}. Customize any stop or save directly to your account.`,
+    days,
+  };
+}
+
+// Keep existing discoverRealWorldPlaces export for backward compatibility with ExplorePage
 export async function discoverRealWorldPlaces(params: {
   q?: string;
   lat?: number;
@@ -206,7 +774,6 @@ export async function discoverRealWorldPlaces(params: {
   }
 
   if (targetLat === undefined || targetLng === undefined || Number.isNaN(targetLat) || Number.isNaN(targetLng)) {
-    // Default India center (New Delhi / Central India fallback)
     targetLat = 26.9124;
     targetLng = 75.7873;
     targetLabel = 'Jaipur, Rajasthan';
@@ -218,7 +785,6 @@ export async function discoverRealWorldPlaces(params: {
     return { center: { lat: targetLat, lng: targetLng, label: targetLabel }, places: cached.places };
   }
 
-  // Parallel live calls: Wikipedia GeoSearch + OpenStreetMap Overpass around target coordinates
   const wikiGeoUrl = `https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gsradius=10000&gslimit=12&gscoord=${targetLat}|${targetLng}&format=json`;
   const overpassQuery = `[out:json][timeout:4];(node["tourism"~"attraction|museum|viewpoint|guest_house"](around:10000,${targetLat},${targetLng});node["historic"~"monument|temple|fort|palace|ruins"](around:10000,${targetLat},${targetLng}););out body 12;`;
   const overpassUrl = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(overpassQuery)}`;
@@ -228,19 +794,13 @@ export async function discoverRealWorldPlaces(params: {
       query?: { geosearch?: Array<{ pageid: number; title: string; lat: number; lon: number; dist: number }> };
     }>(wikiGeoUrl, 4500),
     fetchJsonWithTimeout<{
-      elements?: Array<{
-        id: number;
-        lat: number;
-        lon: number;
-        tags?: Record<string, string>;
-      }>;
+      elements?: Array<{ id: number; lat: number; lon: number; tags?: Record<string, string> }>;
     }>(overpassUrl, 4500),
   ]);
 
   const results: RealWorldPlace[] = [];
   const seenNames = new Set<string>();
 
-  // Enrich Wikipedia GeoSearch pageids with real extracts & images in a single batched call
   const geoHits = wikiGeo?.query?.geosearch || [];
   if (geoHits.length > 0) {
     const pageIds = geoHits.map((g) => g.pageid).join('|');
@@ -249,13 +809,7 @@ export async function discoverRealWorldPlaces(params: {
       query?: {
         pages?: Record<
           string,
-          {
-            pageid: number;
-            title: string;
-            extract?: string;
-            fullurl?: string;
-            thumbnail?: { source: string };
-          }
+          { pageid: number; title: string; extract?: string; fullurl?: string; thumbnail?: { source: string } }
         >;
       };
     }>(detailsUrl, 4000);
@@ -275,7 +829,7 @@ export async function discoverRealWorldPlaces(params: {
         distance_km: Number((hit.dist / 1000).toFixed(1)),
         description:
           page?.extract?.trim() ||
-          `Verified real-world landmark near ${targetLabel} (${(hit.dist / 1000).toFixed(1)} km from center).`,
+          `Real-world landmark near ${targetLabel} (${(hit.dist / 1000).toFixed(1)} km from center).`,
         image_url: page?.thumbnail?.source,
         external_url: page?.fullurl || `https://en.wikipedia.org/?curid=${hit.pageid}`,
         source: 'wikipedia_live',
@@ -283,9 +837,7 @@ export async function discoverRealWorldPlaces(params: {
     }
   }
 
-  // Merge Overpass real-world POIs (homestays, temples, viewpoints, museums, forts)
-  const elements = overpassData?.elements || [];
-  for (const el of elements) {
+  for (const el of overpassData?.elements || []) {
     const tags = el.tags || {};
     const name = tags['name:en'] || tags.name;
     if (!name || seenNames.has(name.toLowerCase())) continue;

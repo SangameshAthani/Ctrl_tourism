@@ -415,6 +415,12 @@ export function ExplorePage() {
             Map Discovery
           </button>
           <Link
+            to="/states"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md text-[#1D5B79] hover:bg-white transition-colors whitespace-nowrap"
+          >
+            28 States & 8 UTs
+          </Link>
+          <Link
             to="/heritage-3d"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md text-[#134E3A] hover:bg-white transition-colors whitespace-nowrap"
           >
